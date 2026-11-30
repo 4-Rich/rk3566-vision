@@ -6,7 +6,7 @@ camera:
   fourcc: MJPG
 
 model:
-  path: models/yolov5n.rknn
+  path: models/yolov5s_relu_rk3566.rknn
   input_size: [640, 640]
   anchors: models/anchors_yolov5.txt
   classes: models/coco.names

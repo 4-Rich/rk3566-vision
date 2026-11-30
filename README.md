@@ -35,7 +35,31 @@ rk3566_vision/
     └── smoke_test.py           # 不依赖板子的冒烟测试
 ```
 
-## 一、在 PC 上准备 RKNN 模型
+## 一、准备 RKNN 模型
+
+### 方案 A：使用预转换模型（推荐，无需 Linux PC）
+
+FastDeploy 提供了已经转换好的 RK356X int8 模型：
+
+```text
+https://bj.bcebos.com/paddlehub/fastdeploy/rknpu2/yolov5-s-relu.zip
+```
+
+解压后使用：
+
+```text
+yolov5-s-relu/yolov5s_relu_tk2_RK356X_i8.rknn
+```
+
+把它放到项目的 `models/` 目录，并重命名为：
+
+```text
+models/yolov5s_relu_rk3566.rknn
+```
+
+`config.yaml` 已经默认指向这个文件。它是 YOLOv5s 模型，精度比 yolov5n 好，但速度稍慢。
+
+### 方案 B：自己转换
 
 需要一台装有 `rknn_toolkit_lite2` / `rknn_toolkit2` 的 x86 Linux 主机，以及瑞芯微的 `rknn_model_zoo`。
 
