@@ -1,0 +1,36 @@
+camera:
+  index: 0
+  width: 640
+  height: 480
+  fps: 30
+  fourcc: MJPG
+
+model:
+  path: models/yolov5n.rknn
+  input_size: [640, 640]
+  anchors: models/anchors_yolov5.txt
+  classes: models/coco.names
+  conf_thresh: 0.5
+  nms_thresh: 0.45
+  output_format: model_zoo
+  apply_sigmoid: false
+
+display:
+  enabled: true
+  window_name: RK3566 Vision
+  fullscreen: false
+  show_fps: true
+
+gpio:
+  backend: auto
+  init_idle: true
+  min_interval: 1.0
+  rules:
+    - class: person
+      pin: GPIO3_C5
+      active_high: true
+      hold_seconds: 2.0
+
+runtime:
+  headless: false
+  log_every: 30

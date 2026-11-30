@@ -1,0 +1,167 @@
+# 泰山派 RK3566 视觉系统
+
+一个可部署到 RK3566 的 Python 视觉系统骨架：**USB 摄像头采集 → RKNN NPU 上的 YOLOv5 检测 → HDMI 实时显示 → GPIO 按类别触发**。
+
+> 说明：`.rknn` 模型不包含在仓库中，需要按下面的步骤自己转换；代码本身不依赖具体类别，替换模型与类别文件即可用于你的场景。
+
+## 功能
+
+- USB 摄像头采集（V4L2，MJPG）
+- RKNN Lite 加载 `.rknn` 模型，在 RK3566 NPU 上推理
+- YOLOv5 后处理：置信度过滤、NMS、letterbox 坐标还原
+- HDMI 窗口显示检测框、类别、置信度和 FPS
+- 检测到指定类别时触发 GPIO，支持保持时间与触发间隔
+- 配置文件驱动，支持无显示、无 GPIO 的调试模式
+
+## 目录结构
+
+```text
+rk3566_vision/
+├── main.py                     # 主循环
+├── config.yaml                 # 所有可调参数
+├── requirements.txt
+├── models/
+│   ├── anchors_yolov5.txt      # YOLOv5 默认 anchors
+│   └── coco.names              # COCO 80 类
+├── vision/
+│   ├── detector.py             # RKNN 检测器
+│   ├── display.py              # HDMI 绘制与显示
+│   ├── gpio_ctl.py             # GPIO 控制
+│   └── utils.py                # 预处理与后处理
+├── scripts/
+│   ├── setup_board.sh          # 板端依赖安装
+│   └── convert_model.sh        # PC 端模型转换
+└── tests/
+    └── smoke_test.py           # 不依赖板子的冒烟测试
+```
+
+## 一、在 PC 上准备 RKNN 模型
+
+需要一台装有 `rknn_toolkit_lite2` / `rknn_toolkit2` 的 x86 Linux 主机，以及瑞芯微的 `rknn_model_zoo`。
+
+```bash
+git clone https://github.com/airockchip/rknn_model_zoo.git
+export RKNN_MODEL_ZOO=$PWD/rknn_model_zoo
+bash scripts/convert_model.sh
+```
+
+脚本会下载 `yolov5n.onnx`，用 `rk3566` 目标平台和 `i8` 量化生成 `models/yolov5n.rknn`。
+
+如果你已经有自己的 ONNX 模型，可直接调用：
+
+```bash
+python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
+  your_model.onnx rk3566 i8 models/your_model.rknn
+```
+
+把生成的 `.rknn` 拷贝到泰山派的 `models/` 目录，并修改 `config.yaml` 中的 `model.path`。
+
+## 二、在泰山派上安装运行环境
+
+```bash
+bash scripts/setup_board.sh
+```
+
+脚本会安装 Python3、OpenCV、v4l-utils 和本项目依赖。之后还需把 RKNN Lite2 的 wheel 安装进去：
+
+```bash
+python3 -m pip install rknn_toolkit_lite2-*.whl
+```
+
+检查摄像头：
+
+```bash
+v4l2-ctl --list-devices
+```
+
+如果摄像头不是 `/dev/video0`，修改 `config.yaml` 的 `camera.index`，或运行时用 `--camera 2` 覆盖。
+
+## 三、运行
+
+```bash
+export DISPLAY=:0
+python3 main.py
+```
+
+常用参数：
+
+```bash
+python3 main.py --camera 0                 # 指定摄像头
+python3 main.py --model models/xxx.rknn    # 指定模型
+python3 main.py --headless --no-gpio       # 只跑检测，不显示、不控制 GPIO
+python3 main.py --config my_config.yaml    # 使用其他配置
+```
+
+按 `q` 或 `Esc` 退出。
+
+## 四、配置说明
+
+`config.yaml` 关键字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `model.output_format` | `model_zoo` 对应瑞芯微优化版 YOLOv5 三尺度输出；`standard` 对应普通 `(1,N,85)` 输出 |
+| `model.apply_sigmoid` | 官方 `model_zoo` 模型设为 `false`；如果你的模型输出是未激活的 logits，设为 `true` |
+| `model.conf_thresh` | 置信度阈值 |
+| `model.nms_thresh` | NMS IoU 阈值 |
+| `gpio.backend` | `auto` / `sysfs` / `noop`；`noop` 只打印日志，不实际写引脚 |
+| `gpio.rules[].class` | 触发 GPIO 的类别名，需要与 `coco.names` 或你的类别文件一致 |
+| `gpio.rules[].pin` | 引脚名，例如 `GPIO3_C5` |
+| `gpio.rules[].active_high` | `true` 表示高电平触发；继电器常见低电平有效，应设为 `false` |
+| `gpio.rules[].hold_seconds` | 触发后保持多少秒 |
+| `gpio.min_interval` | 同一引脚两次触发的最小间隔，避免抖动 |
+
+## 五、GPIO 引脚编号
+
+`sysfs` 编号换算规则：
+
+```text
+编号 = bank * 32 + group * 8 + index
+其中 A=0, B=1, C=2, D=3
+```
+
+例如：
+
+```text
+GPIO3_C5 = 3*32 + 2*8 + 5 = 117
+对应 /sys/class/gpio/gpio117
+```
+
+示例规则：检测到 `person` 时拉高 `GPIO3_C5` 两秒。
+
+```yaml
+gpio:
+  backend: sysfs
+  rules:
+    - class: person
+      pin: GPIO3_C5
+      active_high: true
+      hold_seconds: 2.0
+```
+
+如果系统没有导出 `/sys/class/gpio`，需要用 `libgpiod`（`gpiodetect` / `gpioset`）或设备树配置，本项目当前默认走 sysfs，检测不到时会自动降级为 `noop`。
+
+## 六、常见问题
+
+1. **提示未找到 `rknnlite`**  
+   说明还没安装板端 RKNN Lite2 wheel，按第二节安装。
+
+2. **`cv2.imshow` 报错或窗口打不开**  
+   确认 SSH 会话带 X11 转发，或直接接 HDMI 显示器并设置 `DISPLAY=:0`；也可以加 `--headless` 只做检测。
+
+3. **摄像头打不开**  
+   用 `v4l2-ctl --list-devices` 确认设备号，检查用户是否在 `video` 组，或换一个 `camera.index`。
+
+4. **一直检测不到目标**  
+   先确认模型路径、anchors 和类别文件是否正确；如果用的是自定义模型，尝试切换 `apply_sigmoid`；也可以降低 `conf_thresh` 观察输出。
+
+5. **画面很卡**  
+   换成 `yolov5n.rknn`，降低摄像头分辨率，或把 `display.fullscreen` 关掉。RK3566 的 NPU 更适合轻量模型。
+
+## 七、后续可扩展
+
+- 增加网络上报（MQTT / HTTP / TCP）把检测结果发到服务器
+- 增加录像与截图，按事件保存图片
+- 用 C++ 重写主循环以降低延迟
+- 多路 GPIO 联动、按目标位置控制舵机云台
+- 换成自己训练并转换的专用检测模型
