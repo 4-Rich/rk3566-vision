@@ -58,10 +58,25 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
 
 ## 二、用 VSCode Remote-SSH 把代码写到泰山派
 
-你现在已经用 VSCode 连上了泰山派，最省事的方式是**直接在板子上 git clone**，不需要从 Windows 拷贝文件。
+你已经用 VSCode 连上了泰山派，有两种写入方式。**如果板子里没有 `git` / `curl`，直接用方式 B。**
+
+### 方式 A：在板子上 git clone
 
 1. 在 VSCode 里按 `Ctrl + \`` 打开**远程终端**（标题栏应显示 `泰山派`）。
-2. 在远程终端执行：
+2. 先确认工具是否存在：
+
+   ```bash
+   command -v git && command -v curl
+   ```
+
+   如果没有，先安装：
+
+   ```bash
+   apt-get update
+   apt-get install -y git curl ca-certificates
+   ```
+
+3. 在远程终端执行：
 
    ```bash
    mkdir -p ~/rk3566_vision && cd ~/rk3566_vision
@@ -74,16 +89,18 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
    GIT_SSL_NO_VERIFY=1 git clone https://github.com/4-Rich/rk3566-vision.git .
    ```
 
-3. 在 VSCode 里点 **File → Open Folder**，输入 `/root/rk3566_vision`。
-4. 之后在 VSCode 左侧资源管理器里直接编辑远程文件，`Ctrl + S` 保存就是写到板子上。
+4. 在 VSCode 里点 **File → Open Folder**，输入 `/root/rk3566_vision`。
+5. 之后在 VSCode 左侧资源管理器里直接编辑远程文件，`Ctrl + S` 保存就是写到板子上。
 
-如果泰山派不能联网，可以在本地 Windows 的 Git Bash 里执行：
+### 方式 B：从 Windows 用 scp 推送（无需板子安装 git/curl）
+
+在本地 Windows 的 **Git Bash** 里执行，注意这不是 VSCode 的远程终端：
 
 ```bash
-scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision root@10.161.185.138:/root/
+scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision/. root@10.161.185.138:/root/rk3566_vision/
 ```
 
-然后在 VSCode 里打开 `/root/rk3566_vision`。`scp` 会提示输入板子密码。
+板子上刚才已经创建了 `~/rk3566_vision`，所以这条命令会把项目内容直接填进去。`scp` 会提示输入板子密码。完成后在 VSCode 里打开 `/root/rk3566_vision`。
 
 ## 三、在泰山派上安装运行环境
 
