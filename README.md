@@ -56,7 +56,36 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
 
 把生成的 `.rknn` 拷贝到泰山派的 `models/` 目录，并修改 `config.yaml` 中的 `model.path`。
 
-## 二、在泰山派上安装运行环境
+## 二、用 VSCode Remote-SSH 把代码写到泰山派
+
+你现在已经用 VSCode 连上了泰山派，最省事的方式是**直接在板子上 git clone**，不需要从 Windows 拷贝文件。
+
+1. 在 VSCode 里按 `Ctrl + \`` 打开**远程终端**（标题栏应显示 `泰山派`）。
+2. 在远程终端执行：
+
+   ```bash
+   mkdir -p ~/rk3566_vision && cd ~/rk3566_vision
+   bash <(curl -fsSL https://raw.githubusercontent.com/4-Rich/rk3566-vision/main/scripts/deploy_on_board.sh)
+   ```
+
+   如果板子访问 GitHub 时也遇到证书吊销检查失败，改用：
+
+   ```bash
+   GIT_SSL_NO_VERIFY=1 git clone https://github.com/4-Rich/rk3566-vision.git .
+   ```
+
+3. 在 VSCode 里点 **File → Open Folder**，输入 `/root/rk3566_vision`。
+4. 之后在 VSCode 左侧资源管理器里直接编辑远程文件，`Ctrl + S` 保存就是写到板子上。
+
+如果泰山派不能联网，可以在本地 Windows 的 Git Bash 里执行：
+
+```bash
+scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision root@10.161.185.138:/root/
+```
+
+然后在 VSCode 里打开 `/root/rk3566_vision`。`scp` 会提示输入板子密码。
+
+## 三、在泰山派上安装运行环境
 
 ```bash
 bash scripts/setup_board.sh
@@ -76,7 +105,7 @@ v4l2-ctl --list-devices
 
 如果摄像头不是 `/dev/video0`，修改 `config.yaml` 的 `camera.index`，或运行时用 `--camera 2` 覆盖。
 
-## 三、运行
+## 四、运行
 
 ```bash
 export DISPLAY=:0
@@ -94,7 +123,7 @@ python3 main.py --config my_config.yaml    # 使用其他配置
 
 按 `q` 或 `Esc` 退出。
 
-## 四、配置说明
+## 五、配置说明
 
 `config.yaml` 关键字段：
 
@@ -111,7 +140,7 @@ python3 main.py --config my_config.yaml    # 使用其他配置
 | `gpio.rules[].hold_seconds` | 触发后保持多少秒 |
 | `gpio.min_interval` | 同一引脚两次触发的最小间隔，避免抖动 |
 
-## 五、GPIO 引脚编号
+## 六、GPIO 引脚编号
 
 `sysfs` 编号换算规则：
 
@@ -141,7 +170,7 @@ gpio:
 
 如果系统没有导出 `/sys/class/gpio`，需要用 `libgpiod`（`gpiodetect` / `gpioset`）或设备树配置，本项目当前默认走 sysfs，检测不到时会自动降级为 `noop`。
 
-## 六、常见问题
+## 七、常见问题
 
 1. **提示未找到 `rknnlite`**  
    说明还没安装板端 RKNN Lite2 wheel，按第二节安装。
@@ -158,7 +187,7 @@ gpio:
 5. **画面很卡**  
    换成 `yolov5n.rknn`，降低摄像头分辨率，或把 `display.fullscreen` 关掉。RK3566 的 NPU 更适合轻量模型。
 
-## 七、后续可扩展
+## 八、后续可扩展
 
 - 增加网络上报（MQTT / HTTP / TCP）把检测结果发到服务器
 - 增加录像与截图，按事件保存图片
