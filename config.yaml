@@ -1,3 +1,4 @@
+# 印刷体数字识别配置（主程序 main.py 使用）
 camera:
   index: 9
   width: 640
@@ -5,36 +6,20 @@ camera:
   fps: 30
   fourcc: MJPG
 
-model:
-  path: models/yolov5s_relu_rk3566.rknn
-  input_size: [640, 640]
-  anchors: models/anchors_yolov5.txt
-  classes: models/coco.names
-  conf_thresh: 0.6
-  nms_thresh: 0.45
-  output_format: model_zoo
-  apply_sigmoid: false
-
-display:
-  enabled: true
-  window_name: RK3566 Vision
-  fullscreen: false
-  show_fps: true
+ocr:
+  lang: eng
+  # 只认数字和小数点；如果有负号改成 "0123456789.-"
+  whitelist: "0123456789."
+  # 11=分散文本（位置不固定时推荐）；6=整块文本；7=单行
+  psm: 11
+  # 置信度低于此值丢弃，调低可多认但误检变多
+  min_conf: 30
+  # 放大倍数，小数字调大（如 3.0）提升识别率但更慢
+  scale: 2.0
 
 stream:
   enabled: true
   port: 8080
 
-gpio:
-  backend: noop
-  init_idle: true
-  min_interval: 2.0
-  rules:
-    - class: person
-      pin: GPIO3_C5
-      active_high: true
-      hold_seconds: 2.0
-
 runtime:
-  headless: false
-  log_every: 30
+  log_every: 15

@@ -13,5 +13,5 @@ python3 -m pip install pytesseract Pillow
 echo ""
 echo "数字识别依赖安装完成。"
 echo "验证：tesseract --version"
-echo "运行：python3 digit_main.py"
+echo "运行：python3 main.py"
 echo "浏览器查看：http://<板子IP>:8080"
