@@ -176,6 +176,40 @@ python3 main.py --config my_config.yaml    # 使用其他配置
 
 GPIO 默认关闭（`gpio.backend: noop`），接好继电器后改成 `sysfs` 才会实际输出。
 
+### 印刷体数字识别（独立程序，不用 RKNN）
+
+如果要识别画面里的印刷体数字（位置不固定），用独立的 `digit_main.py`，走 CPU + Tesseract OCR，不需要 NPU 模型。
+
+**首次安装依赖**（板端执行一次）：
+
+```bash
+bash scripts/setup_digit_ocr.sh
+```
+
+**运行**：
+
+```bash
+python3 digit_main.py
+```
+
+然后电脑浏览器打开 `http://<板子IP>:8080`，画面里识别到的数字会框出来并显示内容。按 `Ctrl+C` 退出。
+
+数字识别有自己的配置文件 `config_digit.yaml`，关键参数：
+
+| 字段 | 含义 |
+| --- | --- |
+| `ocr.whitelist` | 只认这些字符，默认 `0123456789.`；有负数改成 `0123456789.-` |
+| `ocr.psm` | `11`=分散文本（位置不固定推荐），`6`=整块文本，`7`=单行 |
+| `ocr.min_conf` | 置信度阈值，调低认得多但误检多 |
+| `ocr.scale` | 图像放大倍数，小数字调大（如 `3.0`）提升识别率但更慢 |
+
+**识别不准时的排查顺序**：
+1. 摄像头对焦清楚、光照均匀，避免反光
+2. 数字太小 → 调大 `ocr.scale`
+3. 数字连成一片 → 调整 `ocr.psm`（试 `6` 或 `7`）
+4. 误检太多 → 调高 `ocr.min_conf`
+5. 有负数/单位 → 改 `ocr.whitelist`
+
 ## 五、配置说明
 
 `config.yaml` 关键字段：

@@ -1,3 +1,6 @@
 numpy>=1.21
 opencv-python>=4.5
 PyYAML>=6.0
+# 数字识别（板端用 apt 装 tesseract-ocr，这里只装 Python 封装）
+pytesseract>=0.3
+Pillow>=8.0
