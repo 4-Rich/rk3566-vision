@@ -77,6 +77,8 @@ class YOLOv5RKNN:
 
         padded, scale, pad = letterbox(bgr_frame, self.input_size, color=(0, 0, 0))
         rgb = cv2.cvtColor(padded, cv2.COLOR_BGR2RGB)
+        # RKNN 要求 NHWC 4 维输入 [1, H, W, 3]
+        rgb = np.expand_dims(rgb, axis=0)
 
         outputs = self.rknn.inference(inputs=[rgb])
         if isinstance(outputs, np.ndarray):
