@@ -154,11 +154,13 @@ class DigitRecognizer:
 
         for r in results:
             x1, y1, x2, y2 = r["bbox"]
-            cv2.rectangle(image, (x1, y1), (x2, y2), (0, 200, 0), 2)
-            label = "%s %.0f%%" % (r["text"], r["conf"])
-            ty = max(bar_h + 20, y1 - 8)
+            # 红框
+            cv2.rectangle(image, (x1, y1), (x2, y2), (0, 0, 255), 3)
+            # 醒目标注：数字 + 置信度（红字带黑描边，深浅背景都清楚）
+            label = "Digit %s  %.0f%%" % (r["text"], r["conf"])
+            ty = max(bar_h + 28, y1 - 12)
             cv2.putText(image, label, (x1, ty), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.8, (0, 0, 0), 4)
+                        0.9, (0, 0, 0), 5)
             cv2.putText(image, label, (x1, ty), cv2.FONT_HERSHEY_SIMPLEX,
-                        0.8, (0, 255, 0), 2)
+                        0.9, (0, 60, 255), 2)
         return image
