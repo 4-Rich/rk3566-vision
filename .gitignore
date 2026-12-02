@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 *.rknn
 *.onnx
+!models/digit18.onnx
 *.whl
 *.log
 *.tmp

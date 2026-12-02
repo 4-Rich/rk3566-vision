@@ -1,4 +1,4 @@
-# 印刷体数字识别配置（主程序 main.py 使用）
+# 数字识别配置（主程序 main.py 使用）
 camera:
   index: 9
   width: 640
@@ -7,9 +7,11 @@ camera:
   fourcc: MJPG
 
 ocr:
-  # 只识别 1-8 这八个个位数（内置模板匹配，不需要 Tesseract）
-  # 置信度低于此值丢弃，调低更容易出结果但误检变多
-  min_conf: 20
+  # 只识别 1-8 这八个个位数（ONNX 深度学习模型）
+  # 模型路径（相对项目根目录）；留空则默认 models/digit18.onnx
+  model: models/digit18.onnx
+  # 置信度百分比下限，低于此值丢弃。调低更容易出结果但误检变多
+  min_conf: 50
 
 stream:
   enabled: true
