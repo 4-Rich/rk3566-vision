@@ -1,9 +1,11 @@
 """印刷体数字识别主程序：USB 摄像头 + OpenCV + Tesseract + 浏览器视频流。
 
 仅用 CPU，不需要 RKNN/NPU。运行：python3 main.py
+OCR 在后台线程运行，避免阻塞画面推送。
 """
 
 import argparse
+import threading
 import time
 from pathlib import Path
 
@@ -65,6 +67,10 @@ def main():
         scale=ocr_cfg.get("scale", 2.0),
     )
 
+    runtime_cfg = config.get("runtime", {})
+    ocr_interval = max(0.0, float(runtime_cfg.get("ocr_interval", 0.3)))
+    log_every = int(runtime_cfg.get("log_every", 15))
+
     stream_cfg = config.get("stream", {})
     stream_enabled = bool(stream_cfg.get("enabled", True)) and not args.no_stream
     stream_port = args.stream_port or int(stream_cfg.get("port", 8080))
@@ -72,21 +78,52 @@ def main():
     if stream_enabled:
         streamer = MJPEGStreamer(port=stream_port)
         streamer.start()
-        print("视频流已启动: http://<板子IP>:%d" % stream_port)
+        print("视频流已启动: http://<板子IP>:%d" % stream_port, flush=True)
+
+    # 共享状态：主循环负责采集和推流，OCR 线程只更新结果
+    state = {
+        "frame": None,
+        "results": [],
+        "lock": threading.Lock(),
+        "stop": threading.Event(),
+    }
+
+    def ocr_worker():
+        while not state["stop"].is_set():
+            with state["lock"]:
+                frame = state["frame"]
+            if frame is None:
+                state["stop"].wait(0.1)
+                continue
+            try:
+                t0 = time.perf_counter()
+                results = recognizer.recognize(frame)
+                cost = time.perf_counter() - t0
+                with state["lock"]:
+                    state["results"] = results
+                texts = ", ".join(
+                    "%s(%.0f%%)" % (r["text"], r["conf"]) for r in results
+                )
+                print("[OCR] 耗时 %.2fs, 识别=%d %s" % (cost, len(results), texts), flush=True)
+            except Exception as exc:
+                print("[OCR] 出错: %s" % exc, flush=True)
+            state["stop"].wait(ocr_interval)
+
+    ocr_thread = threading.Thread(target=ocr_worker, daemon=True)
+    ocr_thread.start()
 
     cap = open_camera(camera_cfg)
-    print("数字识别启动，按 Ctrl+C 退出")
+    print("数字识别启动，按 Ctrl+C 退出", flush=True)
 
     frame_count = 0
     last_time = time.perf_counter()
     ema_fps = None
-    log_every = int(config.get("runtime", {}).get("log_every", 15))
 
     try:
         while True:
             ok, frame = cap.read()
             if not ok:
-                print("读取摄像头帧失败")
+                print("读取摄像头帧失败", flush=True)
                 break
 
             now = time.perf_counter()
@@ -94,26 +131,25 @@ def main():
             ema_fps = instant_fps if ema_fps is None else 0.9 * ema_fps + 0.1 * instant_fps
             last_time = now
 
-            results = recognizer.recognize(frame)
+            with state["lock"]:
+                state["frame"] = frame.copy()
+                results = list(state["results"])
+
             output = DigitRecognizer.draw(frame, results)
             if streamer is not None:
                 streamer.publish(output)
 
             frame_count += 1
             if log_every and frame_count % log_every == 0:
-                texts = ", ".join(
-                    "%s(%.0f%%)" % (r["text"], r["conf"]) for r in results
-                )
-                print("frame=%d fps=%.1f 识别=%d %s" % (
-                    frame_count, ema_fps, len(results), texts
-                ))
+                print("frame=%d fps=%.1f" % (frame_count, ema_fps), flush=True)
     except KeyboardInterrupt:
-        print("收到中断，正在退出")
+        print("收到中断，正在退出", flush=True)
     finally:
+        state["stop"].set()
         cap.release()
         if streamer is not None:
             streamer.stop()
-        print("资源已释放")
+        print("资源已释放", flush=True)
 
 
 if __name__ == "__main__":
