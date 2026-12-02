@@ -148,28 +148,10 @@ v4l2-ctl --list-devices
 
 ## 四、运行
 
+默认配置已开启 HTTP 视频流（`config.yaml` 中 `stream.enabled: true`），**直接运行即可**：
+
 ```bash
-export DISPLAY=:0
 python3 main.py
-```
-
-常用参数：
-
-```bash
-python3 main.py --camera 0                 # 指定摄像头
-python3 main.py --model models/xxx.rknn    # 指定模型
-python3 main.py --headless --no-gpio       # 只跑检测，不显示、不控制 GPIO
-python3 main.py --config my_config.yaml    # 使用其他配置
-```
-
-按 `q` 或 `Esc` 退出。
-
-### 在没有 HDMI 屏幕时，用电脑浏览器查看画面
-
-板子可以把检测后的画面通过 HTTP 推流出来，电脑用浏览器打开即可，**不需要接 HDMI、不需要装 X server**：
-
-```bash
-python3 main.py --stream --camera 9 --no-gpio
 ```
 
 然后在电脑浏览器打开（把 IP 换成板子的实际 IP）：
@@ -178,9 +160,21 @@ python3 main.py --stream --camera 9 --no-gpio
 http://10.16.185.138:8080
 ```
 
-画面上会实时叠加检测框、类别和 FPS。`--stream` 会自动关闭本地 HDMI 窗口（画面走网络）。按 `Ctrl+C` 退出。
+画面上会实时叠加检测框、类别和 FPS。不需要接 HDMI、不需要装 X server。按 `Ctrl+C` 退出。同一局域网内多个设备可以同时打开观看。
 
-如果想换端口：`--stream-port 9000`。同一局域网内多个设备都可以同时打开这个地址观看。
+常用参数：
+
+```bash
+python3 main.py --camera 0                 # 指定摄像头
+python3 main.py --model models/xxx.rknn    # 指定模型
+python3 main.py --no-stream                # 关闭视频流，改用本地 HDMI 窗口
+python3 main.py --stream-port 9000         # 换端口
+python3 main.py --config my_config.yaml    # 使用其他配置
+```
+
+本地 HDMI 显示（需要接屏幕）：`python3 main.py --no-stream`，然后 `export DISPLAY=:0`，按 `q` 或 `Esc` 退出。
+
+GPIO 默认关闭（`gpio.backend: noop`），接好继电器后改成 `sysfs` 才会实际输出。
 
 ## 五、配置说明
 

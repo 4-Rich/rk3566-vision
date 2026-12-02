@@ -24,8 +24,11 @@ def parse_args():
     parser.add_argument("--headless", action="store_true", help="不打开 HDMI 窗口")
     parser.add_argument("--no-gpio", action="store_true", help="禁用 GPIO 输出")
     parser.add_argument("--no-display", action="store_true", help="不显示画面")
-    parser.add_argument("--stream", action="store_true", help="启用 HTTP 视频流（浏览器查看）")
-    parser.add_argument("--stream-port", type=int, default=8080, help="视频流端口，默认 8080")
+    parser.add_argument("--stream", action="store_true", default=None,
+                        help="强制启用 HTTP 视频流（默认读 config.yaml）")
+    parser.add_argument("--no-stream", dest="stream", action="store_false",
+                        help="强制关闭 HTTP 视频流")
+    parser.add_argument("--stream-port", type=int, default=None, help="视频流端口")
     return parser.parse_args()
 
 
@@ -70,7 +73,16 @@ def main():
         config.setdefault("camera", {})["index"] = args.camera
     if args.model:
         config.setdefault("model", {})["path"] = args.model
-    if args.headless or args.no_display or args.stream:
+
+    stream_cfg = config.setdefault("stream", {})
+    stream_enabled = bool(stream_cfg.get("enabled", False))
+    if args.stream is not None:
+        stream_enabled = args.stream
+    if args.stream_port is not None:
+        stream_cfg["port"] = args.stream_port
+    stream_port = int(stream_cfg.get("port", 8080))
+
+    if args.headless or args.no_display or stream_enabled:
         config.setdefault("display", {})["enabled"] = False
         config.setdefault("runtime", {})["headless"] = True
     if args.no_gpio:
@@ -98,10 +110,10 @@ def main():
     )
     gpio = GPIOManager(config.get("gpio", {}))
     streamer = None
-    if args.stream:
-        streamer = MJPEGStreamer(port=args.stream_port)
+    if stream_enabled:
+        streamer = MJPEGStreamer(port=stream_port)
         streamer.start()
-        print("视频流已启动: http://<板子IP>:%d" % args.stream_port)
+        print("视频流已启动: http://<板子IP>:%d" % stream_port)
     cap = None
 
     print("视觉系统启动，按 q 或 Esc 退出")

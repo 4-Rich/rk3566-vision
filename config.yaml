@@ -21,8 +21,12 @@ display:
   fullscreen: false
   show_fps: true
 
+stream:
+  enabled: true
+  port: 8080
+
 gpio:
-  backend: auto
+  backend: noop
   init_idle: true
   min_interval: 2.0
   rules:
