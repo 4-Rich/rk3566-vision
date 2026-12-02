@@ -103,7 +103,7 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
 3. 在远程终端执行：
 
    ```bash
-   mkdir -p ~/rk3566_vision && cd ~/rk3566_vision
+   mkdir -p /userdata/project/rk3566_vision && cd /userdata/project/rk3566_vision
    bash <(curl -fsSL https://raw.githubusercontent.com/4-Rich/rk3566-vision/main/scripts/deploy_on_board.sh)
    ```
 
@@ -113,7 +113,7 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
    GIT_SSL_NO_VERIFY=1 git clone https://github.com/4-Rich/rk3566-vision.git .
    ```
 
-4. 在 VSCode 里点 **File → Open Folder**，输入 `/root/rk3566_vision`。
+4. 在 VSCode 里点 **File → Open Folder**，输入 `/userdata/project/rk3566_vision`。
 5. 之后在 VSCode 左侧资源管理器里直接编辑远程文件，`Ctrl + S` 保存就是写到板子上。
 
 ### 方式 B：从 Windows 用 scp 推送（无需板子安装 git/curl）
@@ -121,10 +121,10 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
 在本地 Windows 的 **Git Bash** 里执行，注意这不是 VSCode 的远程终端：
 
 ```bash
-scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision/. root@10.16.185.138:/root/rk3566_vision/
+scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision/. root@10.16.185.138:/userdata/project/rk3566_vision/
 ```
 
-板子上刚才已经创建了 `~/rk3566_vision`，所以这条命令会把项目内容直接填进去。`scp` 会提示输入板子密码。完成后在 VSCode 里打开 `/root/rk3566_vision`。
+执行前先在板子上创建目录：`mkdir -p /userdata/project/rk3566_vision`。这条命令会把项目内容直接填进去。`scp` 会提示输入板子密码。完成后在 VSCode 里打开 `/userdata/project/rk3566_vision`。
 
 ## 三、在泰山派上安装运行环境
 
