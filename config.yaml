@@ -24,7 +24,7 @@ display:
 gpio:
   backend: auto
   init_idle: true
-  min_interval: 1.0
+  min_interval: 2.0
   rules:
     - class: person
       pin: GPIO3_C5

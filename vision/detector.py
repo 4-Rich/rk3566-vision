@@ -81,6 +81,9 @@ class YOLOv5RKNN:
         rgb = np.expand_dims(rgb, axis=0)
 
         outputs = self.rknn.inference(inputs=[rgb])
+        if outputs is None:
+            # 推理被中断（如 Ctrl+C）时返回空结果，让主循环正常退出
+            return []
         if isinstance(outputs, np.ndarray):
             outputs = [outputs]
         if self.apply_sigmoid:
