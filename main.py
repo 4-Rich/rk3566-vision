@@ -62,8 +62,9 @@ def main():
     recognizer = DigitRecognizer(
         lang=ocr_cfg.get("lang", "eng"),
         whitelist=ocr_cfg.get("whitelist", "0123456789."),
-        psm=ocr_cfg.get("psm", 11),
-        min_conf=ocr_cfg.get("min_conf", 30),
+        psm=ocr_cfg.get("psm", 6),
+        psm_list=ocr_cfg.get("psm_list"),
+        min_conf=ocr_cfg.get("min_conf", 20),
         scale=ocr_cfg.get("scale", 2.0),
     )
 
@@ -135,7 +136,7 @@ def main():
                 state["frame"] = frame.copy()
                 results = list(state["results"])
 
-            output = DigitRecognizer.draw(frame, results)
+            output = DigitRecognizer.draw(frame, results, fps=ema_fps)
             if streamer is not None:
                 streamer.publish(output)
 
