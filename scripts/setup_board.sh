@@ -7,7 +7,8 @@ sudo apt update
 sudo apt install -y python3-pip python3-opencv v4l-utils
 
 python3 -m pip install --upgrade pip
-python3 -m pip install -r requirements.txt
+# aarch64 上 opencv-python 无预编译包，会源码编译失败；已用 apt 装 python3-opencv
+python3 -m pip install "numpy>=1.21" "PyYAML>=6.0"
 
 echo ""
 echo "板端 Python 依赖安装完成。"
