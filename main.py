@@ -59,14 +59,7 @@ def main():
         camera_cfg["index"] = args.camera
 
     ocr_cfg = config.get("ocr", {})
-    recognizer = DigitRecognizer(
-        lang=ocr_cfg.get("lang", "eng"),
-        whitelist=ocr_cfg.get("whitelist", "0123456789."),
-        psm=ocr_cfg.get("psm", 6),
-        psm_list=ocr_cfg.get("psm_list"),
-        min_conf=ocr_cfg.get("min_conf", 20),
-        scale=ocr_cfg.get("scale", 2.0),
-    )
+    recognizer = DigitRecognizer(min_conf=ocr_cfg.get("min_conf", 20))
 
     runtime_cfg = config.get("runtime", {})
     ocr_interval = max(0.0, float(runtime_cfg.get("ocr_interval", 0.3)))
