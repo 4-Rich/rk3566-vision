@@ -10,6 +10,7 @@ import yaml
 from vision.detector import YOLOv5RKNN
 from vision.display import Display
 from vision.gpio_ctl import GPIOManager
+from vision.stream import MJPEGStreamer
 
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_CONFIG = BASE_DIR / "config.yaml"
@@ -23,6 +24,8 @@ def parse_args():
     parser.add_argument("--headless", action="store_true", help="不打开 HDMI 窗口")
     parser.add_argument("--no-gpio", action="store_true", help="禁用 GPIO 输出")
     parser.add_argument("--no-display", action="store_true", help="不显示画面")
+    parser.add_argument("--stream", action="store_true", help="启用 HTTP 视频流（浏览器查看）")
+    parser.add_argument("--stream-port", type=int, default=8080, help="视频流端口，默认 8080")
     return parser.parse_args()
 
 
@@ -67,7 +70,7 @@ def main():
         config.setdefault("camera", {})["index"] = args.camera
     if args.model:
         config.setdefault("model", {})["path"] = args.model
-    if args.headless or args.no_display:
+    if args.headless or args.no_display or args.stream:
         config.setdefault("display", {})["enabled"] = False
         config.setdefault("runtime", {})["headless"] = True
     if args.no_gpio:
@@ -94,6 +97,11 @@ def main():
         show_fps=display_cfg.get("show_fps", True),
     )
     gpio = GPIOManager(config.get("gpio", {}))
+    streamer = None
+    if args.stream:
+        streamer = MJPEGStreamer(port=args.stream_port)
+        streamer.start()
+        print("视频流已启动: http://<板子IP>:%d" % args.stream_port)
     cap = None
 
     print("视觉系统启动，按 q 或 Esc 退出")
@@ -120,6 +128,8 @@ def main():
 
             output = display.draw(frame, detections, ema_fps)
             display.show(output)
+            if streamer is not None:
+                streamer.publish(output)
 
             frame_count += 1
             if log_every and frame_count % log_every == 0:
@@ -142,6 +152,8 @@ def main():
         display.close()
         gpio.close()
         detector.close()
+        if streamer is not None:
+            streamer.stop()
         print("资源已释放")
 
 

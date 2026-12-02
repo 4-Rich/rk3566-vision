@@ -164,6 +164,24 @@ python3 main.py --config my_config.yaml    # 使用其他配置
 
 按 `q` 或 `Esc` 退出。
 
+### 在没有 HDMI 屏幕时，用电脑浏览器查看画面
+
+板子可以把检测后的画面通过 HTTP 推流出来，电脑用浏览器打开即可，**不需要接 HDMI、不需要装 X server**：
+
+```bash
+python3 main.py --stream --camera 9 --no-gpio
+```
+
+然后在电脑浏览器打开（把 IP 换成板子的实际 IP）：
+
+```text
+http://10.16.185.138:8080
+```
+
+画面上会实时叠加检测框、类别和 FPS。`--stream` 会自动关闭本地 HDMI 窗口（画面走网络）。按 `Ctrl+C` 退出。
+
+如果想换端口：`--stream-port 9000`。同一局域网内多个设备都可以同时打开这个地址观看。
+
 ## 五、配置说明
 
 `config.yaml` 关键字段：
