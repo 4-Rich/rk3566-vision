@@ -10,7 +10,7 @@ model:
   input_size: [640, 640]
   anchors: models/anchors_yolov5.txt
   classes: models/coco.names
-  conf_thresh: 0.5
+  conf_thresh: 0.6
   nms_thresh: 0.45
   output_format: model_zoo
   apply_sigmoid: false
