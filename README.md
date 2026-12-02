@@ -121,7 +121,7 @@ python "${RKNN_MODEL_ZOO}/examples/yolov5/python/convert.py" \
 在本地 Windows 的 **Git Bash** 里执行，注意这不是 VSCode 的远程终端：
 
 ```bash
-scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision/. root@10.85.111.138:/root/rk3566_vision/
+scp -r D:/workbuddydata/2026-11-30-23-11-47/rk3566_vision/. root@10.16.185.138:/root/rk3566_vision/
 ```
 
 板子上刚才已经创建了 `~/rk3566_vision`，所以这条命令会把项目内容直接填进去。`scp` 会提示输入板子密码。完成后在 VSCode 里打开 `/root/rk3566_vision`。
